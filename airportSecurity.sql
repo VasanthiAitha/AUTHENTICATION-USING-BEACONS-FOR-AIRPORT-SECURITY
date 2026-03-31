@@ -1,0 +1,11 @@
+CREATE DATABASE IF NOT EXISTS airportSecurity;
+
+USE airportSecurity;
+
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    aadhaar VARCHAR(12) NOT NULL UNIQUE,
+    otp VARCHAR(6),
+    verified BOOLEAN DEFAULT FALSE,
+    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

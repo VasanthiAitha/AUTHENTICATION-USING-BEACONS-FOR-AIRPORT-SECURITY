@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Passenger Verification</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to right, #e0eafc, #cfdef3);
+      color: #333;
+      text-align: center;
+      padding: 40px;
+    }
+
+    h2 {
+      color: #004aad;
+      margin-bottom: 30px;
+    }
+
+    input[type="text"] {
+      padding: 10px;
+      width: 250px;
+      margin: 10px;
+      border: 2px solid #004aad;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+
+    input.valid {
+      border-color: green;
+      background-image: url('✅');
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+    }
+
+    input.invalid {
+      border-color: red;
+    }
+
+    button {
+      padding: 10px 20px;
+      margin: 10px;
+      font-size: 16px;
+      background-color: #004aad;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    button:hover {
+      background-color: #0074d9;
+    }
+
+    #otpSection, #beaconTrigger, #biometricSection, #successSection {
+      margin-top: 20px;
+      padding-top: 10px;
+      border-top: 1px solid #aaa;
+    }
+
+    #successSection {
+      border-top: 2px dashed #0074d9;
+      padding-top: 20px;
+      margin-top: 30px;
+    }
+
+    #logTable {
+      margin: 20px auto;
+      border-collapse: collapse;
+      width: 80%;
+    }
+
+    #logTable th, #logTable td {
+      padding: 8px;
+      border: 1px solid #aaa;
+    }
+
+    #spinner {
+      display: none;
+      margin-top: 20px;
+    }
+
+    #spinner img {
+      height: 30px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Airport Passenger Authentication</h2>
+
+  <!-- Spinner -->
+  <div id="spinner"><img src="https://i.gifer.com/ZZ5H.gif" alt="Loading..." /></div>
+
+  <!-- Aadhaar input -->
+  <input type="text" id="aadhaarInput" maxlength="12" placeholder="Enter Aadhaar Number">
+  <br>
+  <button id="sendOtpBtn">📲 Send OTP</button>
+
+  <div id="otpSection" style="display: none;">
+    <input type="text" id="otpInput" placeholder="Enter OTP">
+    <br>
+    <button id="verifyOtpBtn">✅ Verify OTP</button>
+  </div>
+
+  <div id="beaconTrigger" style="display: none;">
+    <br>
+    <button id="beaconBtn">📡 Enter Beacon Zone</button>
+  </div>
+
+  <div id="biometricSection" style="display: none;">
+    <br>
+    <button id="biometricBtn">🔐 Scan Biometric</button>
+  </div>
+
+  <div id="successSection" style="display: none;">
+    <h3 style="color: green;">✅ Passenger Verified!</h3>
+    <p><strong>Aadhaar:</strong> <span id="passengerAadhaar"></span></p>
+    <p><strong>Status:</strong> Biometric Scan Successful</p>
+    <p><strong>Time:</strong> <span id="verificationTime"></span></p>
+    <button onclick="resetAuth()">🔄 New Passenger</button>
+
+    <!-- Access Log Table -->
+    <h3 style="margin-top: 20px;">🧑‍✈️ Recent Verified Log</h3>
+    <table id="logTable">
+      <thead>
+        <tr><th>Aadhaar</th><th>Time</th></tr>
+      </thead>
+      <tbody id="logBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const aadhaarInput = document.getElementById('aadhaarInput');
+    const logBody = document.getElementById('logBody');
+    const spinner = document.getElementById('spinner');
+    const aadhaarLog = [];
+
+    aadhaarInput.addEventListener('input', () => {
+      const val = aadhaarInput.value.replace(/[^0-9]/g, '').slice(0, 12);
+      aadhaarInput.value = val;
+      if (val.length === 12) {
+        aadhaarInput.classList.add('valid');
+        aadhaarInput.classList.remove('invalid');
+      } else {
+        aadhaarInput.classList.remove('valid');
+        aadhaarInput.classList.add('invalid');
+      }
+    });
+
+    function showSpinner() {
+      spinner.style.display = 'block';
+    }
+
+    function hideSpinner() {
+      spinner.style.display = 'none';
+    }
+
+    document.getElementById('sendOtpBtn').addEventListener('click', () => {
+      const aadhaar = aadhaarInput.value;
+      if (aadhaar.length !== 12) {
+        alert('❌ Aadhaar must be exactly 12 digits.');
+        return;
+      }
+
+      showSpinner();
+      fetch('http://localhost:3000/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ aadhaar })
+      })
+      .then(res => res.json())
+      .then(data => {
+        hideSpinner();
+        alert(data.message);
+        document.getElementById('otpSection').style.display = 'block';
+      })
+      .catch(err => {
+        hideSpinner();
+        console.error('OTP error:', err);
+        alert('Failed to send OTP.');
+      });
+    });
+
+    document.getElementById('verifyOtpBtn').addEventListener('click', () => {
+      const otp = document.getElementById('otpInput').value;
+      showSpinner();
+      fetch('http://localhost:3000/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ otp })
+      })
+      .then(res => res.json())
+      .then(data => {
+        hideSpinner();
+        alert(data.message);
+        document.getElementById('beaconTrigger').style.display = 'block';
+      })
+      .catch(err => {
+        hideSpinner();
+        console.error('OTP verify error:', err);
+        alert('OTP verification failed.');
+      });
+    });
+
+    document.getElementById('beaconBtn').addEventListener('click', () => {
+      alert('📡 Beacon triggered! Biometric scanner activated.');
+      document.getElementById('beaconTrigger').style.display = 'none';
+      document.getElementById('biometricSection').style.display = 'block';
+    });
+
+    document.getElementById('biometricBtn').addEventListener('click', () => {
+      const aadhaar = aadhaarInput.value;
+      showSpinner();
+      fetch('http://localhost:3000/verify-biometric', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ aadhaar })
+      })
+      .then(res => res.json())
+      .then(data => {
+        hideSpinner();
+        alert(data.message);
+        document.getElementById('successSection').style.display = 'block';
+        document.getElementById('passengerAadhaar').innerText = aadhaar;
+        const time = new Date().toLocaleString();
+        document.getElementById('verificationTime').innerText = time;
+
+        // Update access log
+        aadhaarLog.unshift({ aadhaar, time });
+        if (aadhaarLog.length > 5) aadhaarLog.pop();
+        logBody.innerHTML = aadhaarLog.map(entry => `
+          <tr>
+            <td>✅ ${entry.aadhaar}</td>
+            <td>${entry.time}</td>
+          </tr>`).join('');
+      })
+      .catch(err => {
+        hideSpinner();
+        console.error('Biometric error:', err);
+        alert('Biometric verification failed.');
+      });
+    });
+
+    function resetAuth() {
+      aadhaarInput.value = '';
+      aadhaarInput.classList.remove('valid', 'invalid');
+      document.getElementById('otpInput').value = '';
+      document.getElementById('otpSection').style.display = 'none';
+      document.getElementById('beaconTrigger').style.display = 'none';
+      document.getElementById('biometricSection').style.display = 'none';
+      document.getElementById('successSection').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
